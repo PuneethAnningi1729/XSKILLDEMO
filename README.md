@@ -1,6 +1,6 @@
-# XSkill Landing Page
+# XSKILLDEMO
 
-A modern, responsive landing page for XSkill - Skill Exchange Platform.
+This is the XSkill demo project.
 
 ## Features
 
@@ -48,6 +48,7 @@ RESEND_FROM_EMAIL=noreply@yourdomain.com
 ### 5. Add Images
 
 Place your images in the `public` folder:
+
 - `logo.png` - XSkill logo (used in Navbar and Hero)
 - `screenshots/dashboard.png` - Dashboard screenshot
 - `screenshots/skills.png` - Skills screenshot
@@ -100,6 +101,7 @@ demo/
 Collects email addresses, saves to Supabase, and sends thank-you email via Resend.
 
 **Request:**
+
 ```json
 {
   "email": "user@example.com"
@@ -107,6 +109,7 @@ Collects email addresses, saves to Supabase, and sends thank-you email via Resen
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -116,6 +119,7 @@ Collects email addresses, saves to Supabase, and sends thank-you email via Resen
 ```
 
 **Features:**
+
 - Validates email format
 - Checks for duplicate emails
 - Stores in Supabase `early_signups` table
@@ -144,4 +148,8 @@ These colors are used throughout the design for gradients, buttons, and highligh
 - Colors: Edit `tailwind.config.js` to change theme colors
 - Content: Update component files in `components/` directory
 - Styling: Modify Tailwind classes or add custom CSS in `globals.css`
-- Email Template: Edit the HTML template in `app/api/early-access/route.ts`
+- # Email Template: Edit the HTML template in `app/api/early-access/route.ts`
+
+# XSKILLDEMO
+
+> > > > > > > dfeb516fdb7c6eedeb89e5e74c8ca9d73c300b7a
