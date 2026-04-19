@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { Session } from '@/lib/types'
-import { Calendar, Clock, User, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
+import { Calendar, Clock, User, CheckCircle, XCircle, AlertCircle, Video } from 'lucide-react'
 import { format } from 'date-fns'
 import Link from 'next/link'
 
@@ -217,6 +217,15 @@ export default function SessionsPage() {
                   </div>
 
                   <div className="flex flex-col gap-2">
+                    {session.status === 'confirmed' && (
+                      <Link
+                        href={`/dashboard/sessions/${session.id}/video`}
+                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:shadow-lg transition-all text-sm font-medium"
+                      >
+                        <Video className="w-4 h-4" />
+                        Join Video Call
+                      </Link>
+                    )}
                     {session.status === 'pending' && role === 'teacher' && (
                       <button className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm">
                         Confirm Session

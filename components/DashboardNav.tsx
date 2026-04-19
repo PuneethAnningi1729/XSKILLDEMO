@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/hooks/useAuth'
-import { Home, BookOpen, Calendar, User, Award, LogOut, Menu, X, Bell } from 'lucide-react'
+import { Home, BookOpen, Calendar, User, Award, LogOut, Menu, X, Bell, Compass, Users, MessageCircle, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import Image from 'next/image'
 
@@ -15,8 +15,12 @@ export default function DashboardNav() {
 
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: Home },
+    { href: '/dashboard/discover', label: 'Discover', icon: Compass },
+    { href: '/dashboard/matches', label: 'Matches', icon: Users },
+    { href: '/dashboard/messages', label: 'Messages', icon: MessageCircle },
     { href: '/dashboard/courses', label: 'Courses', icon: BookOpen },
     { href: '/dashboard/sessions', label: 'Sessions', icon: Calendar },
+    { href: '/dashboard/xscore', label: 'XScore', icon: TrendingUp },
     { href: '/dashboard/profile', label: 'Profile', icon: User },
   ]
 

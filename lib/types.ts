@@ -224,12 +224,75 @@ export interface PaginatedResponse<T> {
   totalPages: number;
 }
 
+// Swipe System
+export type SwipeDirection = 'right' | 'left'
+
+export interface Swipe {
+  id: string
+  swiper_id: string
+  target_id: string
+  direction: SwipeDirection
+  context: string | null
+  created_at: string
+
+  // Joined data
+  swiper?: User
+  target?: User
+}
+
+export interface Match {
+  id: string
+  user1_id: string
+  user2_id: string
+  created_at: string
+
+  // Joined data
+  user1?: User
+  user2?: User
+  conversation?: Conversation
+}
+
+export interface Conversation {
+  id: string
+  match_id: string
+  created_at: string
+
+  // Joined data
+  match?: Match
+  messages?: Message[]
+  last_message?: Message
+}
+
+export interface Message {
+  id: string
+  conversation_id: string
+  sender_id: string
+  content: string
+  read: boolean
+  created_at: string
+
+  // Joined data
+  sender?: User
+}
+
+export interface XScoreBreakdown {
+  id: string;
+  user_id: string;
+  total_score: number;
+  components: {
+    sessions: number;
+    activity: number;
+    reviews: number;
+  };
+  updated_at: string;
+}
+
 // Dashboard Stats
 export interface DashboardStats {
-  totalSessions: number;
-  completedSessions: number;
-  upcomingSessions: number;
-  totalCredits: number;
-  xScore: number;
-  averageRating: number;
+  totalSessions: number
+  completedSessions: number
+  upcomingSessions: number
+  totalCredits: number
+  xScore: number
+  averageRating: number
 }

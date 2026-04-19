@@ -4,7 +4,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Session, Course } from '@/lib/types'
-import { Calendar, BookOpen, Award, TrendingUp, Clock, Users } from 'lucide-react'
+import { Calendar, BookOpen, Award, TrendingUp, Clock, Users, Compass, MessageCircle } from 'lucide-react'
 import Link from 'next/link'
 import { format } from 'date-fns'
 
@@ -169,6 +169,20 @@ export default function DashboardPage() {
         <div className="lg:col-span-2 bg-white rounded-xl p-6 shadow-sm">
           <h3 className="text-lg font-semibold mb-4">Quick Actions</h3>
           <div className="grid grid-cols-2 gap-4">
+            <Link
+              href="/dashboard/discover"
+              className="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 transition-all"
+            >
+              <Compass className="w-6 h-6 text-primary-600" />
+              <span className="font-medium">Discover Skills</span>
+            </Link>
+            <Link
+              href="/dashboard/messages"
+              className="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-lg hover:border-accent-500 hover:bg-accent-50 transition-all"
+            >
+              <MessageCircle className="w-6 h-6 text-accent-600" />
+              <span className="font-medium">Messages</span>
+            </Link>
             <Link
               href="/dashboard/courses"
               className="flex items-center space-x-3 p-4 border-2 border-gray-200 rounded-lg hover:border-primary-500 hover:bg-primary-50 transition-all"
