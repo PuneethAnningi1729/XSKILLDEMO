@@ -48,13 +48,18 @@ export const sessionCreateSchema = z.object({
 export const sessionUpdateSchema = z.object({
   status: z.enum(['pending', 'confirmed', 'completed', 'cancelled', 'no_show']).optional(),
   meeting_link: z.string().url('Invalid meeting link').optional().or(z.literal('')),
-  notes: z.string().max(500).optional(),
+  notes: z.string().max(500, 'Notes must be less than 500 characters').optional(),
   learner_notes: z.string().max(500).optional(),
   teacher_notes: z.string().max(500).optional(),
   learner_rating: z.number().min(1).max(5).optional(),
   teacher_rating: z.number().min(1).max(5).optional(),
-  learner_feedback: z.string().max(500).optional(),
+  learner_feedback: z.string().max(500, 'Feedback must be less than 500 characters').optional(),
   teacher_feedback: z.string().max(500).optional(),
+})
+
+// Message validations
+export const messageCreateSchema = z.object({
+  content: z.string().min(1, 'Message cannot be empty').max(1000, 'Message too long'),
 })
 
 // Course validations

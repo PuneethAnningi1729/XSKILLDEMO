@@ -3,11 +3,23 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { calculateXScore, getTier, getTierColor, getTierBadgeColor, type XScoreBreakdown } from '@/lib/xscore'
-import { TrendingUp, Award, Shield, BookOpen, Users, AlertTriangle, CheckCircle, Star, Zap, Target } from 'lucide-react'
+import { supabase } from '@/lib/supabase'
+import { TrendingUp, Award, Shield, BookOpen, Users, AlertTriangle, CheckCircle, Star, Zap, Target, MessageSquare } from 'lucide-react'
+import { format } from 'date-fns'
+
+interface Review {
+  id: string
+  learner_rating: number
+  learner_feedback: string
+  updated_at: string
+  course: { title: string }
+  learner: { name: string }
+}
 
 export default function XScorePage() {
-  const { user } = useAuth()
+  const { user, refreshUser } = useAuth()
   const [breakdown, setBreakdown] = useState<XScoreBreakdown | null>(null)
+  const [reviews, setReviews] = useState<Review[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -19,6 +31,23 @@ export default function XScorePage() {
     try {
       const data = await calculateXScore(user.id)
       setBreakdown(data)
+      
+      // Sync with database if it differs, so header/matches stay perfectly in sync
+      if (user.x_score !== data.totalScore) {
+        await supabase.from('users').update({ x_score: data.totalScore }).eq('id', user.id)
+        refreshUser()
+      }
+
+      // Fetch reviews
+      const { data: reviewData } = await supabase
+        .from('sessions')
+        .select('id, learner_rating, learner_feedback, updated_at, course:courses(title), learner:users!sessions_learner_id_fkey(name)')
+        .eq('teacher_id', user.id)
+        .not('learner_feedback', 'is', null)
+        .order('updated_at', { ascending: false })
+        .limit(10)
+
+      setReviews((reviewData as any) || [])
     } catch (error) {
       console.error('Error calculating XScore:', error)
     } finally {
@@ -223,6 +252,40 @@ export default function XScorePage() {
           </div>
         </div>
       )}
+
+      {/* Recent Reviews */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+        <h2 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <MessageSquare className="w-5 h-5 text-primary-500" /> Recent Reviews
+        </h2>
+        
+        {reviews.length === 0 ? (
+          <div className="text-center py-8 bg-gray-50 rounded-xl border border-dashed border-gray-200">
+            <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+            <p className="text-gray-500 text-sm">No written reviews yet. Complete more sessions!</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {reviews.map((review) => (
+              <div key={review.id} className="p-4 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-gray-50 transition-colors">
+                <div className="flex justify-between items-start mb-2">
+                  <div>
+                    <h3 className="font-semibold text-gray-900">{review.learner?.name || 'Anonymous Learner'}</h3>
+                    <p className="text-xs text-gray-500">
+                      {review.course?.title} • {format(new Date(review.updated_at), 'MMM d, yyyy')}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 bg-yellow-50 px-2 py-1 rounded-lg border border-yellow-100">
+                    <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />
+                    <span className="font-bold text-yellow-700 text-sm">{review.learner_rating}.0</span>
+                  </div>
+                </div>
+                <p className="text-gray-700 text-sm italic">&quot;{review.learner_feedback}&quot;</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

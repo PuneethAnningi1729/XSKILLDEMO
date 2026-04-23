@@ -7,8 +7,7 @@ This guide will walk you through deploying the XSkill application from start to 
 - Node.js 18+ installed
 - A Supabase account (https://supabase.com)
 - A Vercel account (https://vercel.com) - Optional for deployment
-- A Resend account (https://resend.com) - For email notifications
-- Gmail account (for nodemailer backup)
+- Gmail account (for Nodemailer emails)
 
 ---
 
@@ -60,15 +59,6 @@ This will create:
 
 ## 📧 Step 2: Email Setup
 
-### Option A: Resend (Recommended)
-
-1. Go to https://resend.com and create an account
-2. Verify your domain (or use resend.dev for testing)
-3. Create an API key
-4. Copy the API key for your `.env` file
-
-### Option B: Gmail/Nodemailer
-
 1. Enable 2-Factor Authentication on your Gmail account
 2. Go to Google Account → Security → 2-Step Verification → App Passwords
 3. Generate an app password for "Mail"
@@ -85,11 +75,7 @@ Create a `.env.local` file in the root directory:
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 
-# Email (Resend)
-RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxx
-RESEND_FROM_EMAIL="XSkill <noreply@yourdomain.com>"
-
-# Email (Gmail/Nodemailer - Backup)
+# Email (Nodemailer)
 EMAIL_USER=your-email@gmail.com
 EMAIL_PASS=your-app-password
 
@@ -142,8 +128,6 @@ In Vercel project settings, add all environment variables from `.env.local`:
 ```
 NEXT_PUBLIC_SUPABASE_URL
 NEXT_PUBLIC_SUPABASE_ANON_KEY
-RESEND_API_KEY
-RESEND_FROM_EMAIL
 EMAIL_USER
 EMAIL_PASS
 ```
@@ -275,7 +259,7 @@ Update email templates in:
 
 **Problem**: Confirmation emails not received
 **Solution**:
-1. Check Resend/Gmail credentials
+1. Check Gmail/Nodemailer credentials
 2. Verify email template in API route
 3. Check spam folder
 4. Review Vercel function logs
@@ -383,7 +367,7 @@ Your XSkill application is now live! Users can:
 **Production URL**: Replace with your actual Vercel URL
 **Database**: Managed by Supabase
 **Authentication**: Email/Password + Google OAuth
-**Email**: Handled by Resend/Nodemailer
+**Email**: Handled by Nodemailer
 
 ---
 

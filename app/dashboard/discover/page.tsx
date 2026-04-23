@@ -37,32 +37,43 @@ export default function DiscoverPage() {
         .select('*')
         .not('id', 'in', `(${swipedIds.join(',')})`)
 
-      // Filter by complementary skills if user has skills_learning set
-      // We'll do client-side filtering for array overlap
+      const userLearning = user.skills_learning || []
+      
+      // If user is learning skills, we try to find exact matches first
+      // using Supabase array overlaps
+      if (userLearning.length > 0) {
+        const { data: matchedUsers, error: matchError } = await supabase
+          .from('users')
+          .select('*')
+          .not('id', 'in', `(${swipedIds.join(',')})`)
+          .overlaps('skills_offered', userLearning)
+          .limit(20)
+          
+        if (!matchError && matchedUsers && matchedUsers.length > 0) {
+          // If we found matches, fetch some random non-matches to fill out the list
+          const matchIds = matchedUsers.map(u => u.id)
+          const allExcluded = [...swipedIds, ...matchIds, user.id]
+          
+          const { data: otherUsers } = await supabase
+            .from('users')
+            .select('*')
+            .not('id', 'in', `(${allExcluded.join(',')})`)
+            .limit(30)
+            
+          let filtered = [...matchedUsers, ...(otherUsers || [])] as User[]
+          setSuggestions(filtered)
+          setCurrentIndex(0)
+          setLoading(false)
+          return
+        }
+      }
+
+      // Fallback if no specific matches found
       const { data: allUsers, error } = await query.limit(50)
 
       if (error) throw error
 
-      // Client-side filter: find users whose skills_offered overlap with current user's skills_learning
-      const userLearning = user.skills_learning || []
-      const userOffered = user.skills_offered || []
-
-      let filtered = (allUsers || []) as User[]
-
-      if (userLearning.length > 0) {
-        // Prioritize users who teach what we want to learn
-        filtered = filtered.sort((a, b) => {
-          const aOverlap = (a.skills_offered || []).filter(s =>
-            userLearning.some(ul => ul.toLowerCase() === s.toLowerCase())
-          ).length
-          const bOverlap = (b.skills_offered || []).filter(s =>
-            userLearning.some(ul => ul.toLowerCase() === s.toLowerCase())
-          ).length
-          return bOverlap - aOverlap
-        })
-      }
-
-      setSuggestions(filtered)
+      setSuggestions((allUsers || []) as User[])
       setCurrentIndex(0)
     } catch (error) {
       console.error('Error fetching suggestions:', error)
@@ -218,7 +229,14 @@ export default function DiscoverPage() {
                   )}
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold">{currentUser.name || 'Anonymous'}</h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-2xl font-bold">{currentUser.name || 'Anonymous'}</h2>
+                    {getComplementarySkills(currentUser).length > 0 && (
+                      <span className="px-2 py-1 bg-gradient-to-r from-yellow-400 to-yellow-500 text-white text-xs font-bold rounded-full shadow-sm flex items-center gap-1">
+                        <Sparkles className="w-3 h-3" /> Top Match
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-2 mt-1">
                     <span className="px-2 py-0.5 bg-white/20 rounded-full text-sm capitalize">
                       {currentUser.user_role}

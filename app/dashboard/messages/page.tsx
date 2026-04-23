@@ -7,6 +7,8 @@ import { User } from '@/lib/types'
 import { MessageCircle, Send, ArrowLeft, Users, Search } from 'lucide-react'
 import Link from 'next/link'
 import { format, isToday, isYesterday } from 'date-fns'
+import { messageCreateSchema } from '@/lib/validations'
+import toast from 'react-hot-toast'
 
 interface ConversationItem {
   id: string
@@ -133,18 +135,26 @@ export default function MessagesPage() {
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!user || !activeConvId || !newMessage.trim()) return
-    setSending(true)
+
     try {
+      const validatedData = messageCreateSchema.parse({ content: newMessage.trim() })
+
+      setSending(true)
       const { error } = await supabase.from('messages').insert({
         conversation_id: activeConvId,
         sender_id: user.id,
-        content: newMessage.trim(),
+        content: validatedData.content,
       })
       if (error) throw error
       setNewMessage('')
       inputRef.current?.focus()
-    } catch (error) {
-      console.error('Error sending message:', error)
+    } catch (error: any) {
+      if (error.errors) {
+        toast.error(error.errors[0].message)
+      } else {
+        console.error('Error sending message:', error)
+        toast.error('Failed to send message')
+      }
     } finally {
       setSending(false)
     }

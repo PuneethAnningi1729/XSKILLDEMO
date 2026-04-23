@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { User } from '@/lib/types'
-import { Users, MessageCircle, Calendar, Award, Sparkles, BookOpen } from 'lucide-react'
+import { Users, MessageCircle, Calendar, Award, Sparkles, BookOpen, XCircle } from 'lucide-react'
 import Link from 'next/link'
+import toast from 'react-hot-toast'
 import { format } from 'date-fns'
 
 interface MatchWithUsers {
@@ -46,6 +47,32 @@ export default function MatchesPage() {
 
   const getOtherUser = (match: MatchWithUsers): User =>
     match.user1_id === user?.id ? match.user2 : match.user1
+
+  const handleUnmatch = async (matchId: string, otherUserId: string) => {
+    if (!confirm("Are you sure you want to unmatch? This will delete your conversation history permanently.")) return;
+
+    try {
+      // 1. Delete the match (cascades to conversations)
+      const { error: matchError } = await supabase
+        .from('matches')
+        .delete()
+        .eq('id', matchId);
+
+      if (matchError) throw matchError;
+
+      // 2. Delete the underlying right-swipes so they can appear in Discover again
+      await supabase
+        .from('swipes')
+        .delete()
+        .or(`and(swiper_id.eq.${user?.id},target_id.eq.${otherUserId}),and(swiper_id.eq.${otherUserId},target_id.eq.${user?.id})`);
+
+      setMatches(matches.filter(m => m.id !== matchId));
+      toast.success('Unmatched successfully');
+    } catch (error) {
+      console.error('Error unmatching:', error);
+      toast.error('Failed to unmatch');
+    }
+  };
 
   if (loading) {
     return (
@@ -100,6 +127,13 @@ export default function MatchesPage() {
                       </div>
                     </div>
                     <span className="text-xs text-white/60">{format(new Date(match.created_at), 'MMM dd')}</span>
+                    <button 
+                      onClick={() => handleUnmatch(match.id, other.id)}
+                      className="ml-auto p-1.5 bg-white/10 hover:bg-red-500 hover:text-white rounded-full transition-colors text-white/80"
+                      title="Unmatch"
+                    >
+                      <XCircle className="w-5 h-5" />
+                    </button>
                   </div>
                 </div>
                 <div className="p-5 space-y-4">

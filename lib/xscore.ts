@@ -66,11 +66,11 @@ export async function calculateXScore(userId: string): Promise<XScoreBreakdown> 
   const ratingsReceived: number[] = []
   allSessions.forEach(s => {
     if (s.status === 'completed') {
-      if (s.teacher_id === userId && s.teacher_rating) {
-        ratingsReceived.push(s.teacher_rating)
-      }
-      if (s.learner_id === userId && s.learner_rating) {
+      if (s.teacher_id === userId && s.learner_rating) {
         ratingsReceived.push(s.learner_rating)
+      }
+      if (s.learner_id === userId && s.teacher_rating) {
+        ratingsReceived.push(s.teacher_rating)
       }
     }
   })
@@ -79,11 +79,14 @@ export async function calculateXScore(userId: string): Promise<XScoreBreakdown> 
     : 0
   const averageRatingScore = Math.round(averageRating * 8) // Max 40 (5 * 8)
 
-  // Reliability rate
-  const confirmedOrCompleted = allSessions.filter(
+  // Reliability rate (ignore pending and declined)
+  const relevantForReliability = allSessions.filter(
+    s => s.status === 'confirmed' || s.status === 'completed' || s.status === 'cancelled' || s.status === 'no_show'
+  )
+  const confirmedOrCompleted = relevantForReliability.filter(
     s => s.status === 'confirmed' || s.status === 'completed'
   ).length
-  const total = allSessions.length
+  const total = relevantForReliability.length
   const reliabilityRate = total > 0 ? confirmedOrCompleted / total : 1
   const reliabilityScore = Math.round(reliabilityRate * 20) // Max 20
 

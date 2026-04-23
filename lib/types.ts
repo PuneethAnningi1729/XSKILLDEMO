@@ -2,7 +2,7 @@
 
 export type UserRole = 'learner' | 'teacher' | 'swapper';
 export type TeacherStatus = 'none' | 'pending' | 'approved' | 'rejected';
-export type SessionStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show';
+export type SessionStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'no_show' | 'declined';
 export type TransactionType = 'earned' | 'spent' | 'subscription' | 'bonus' | 'penalty';
 export type SubscriptionStatus = 'active' | 'cancelled' | 'expired';
 export type PlanType = 'monthly' | 'annual';
@@ -32,6 +32,7 @@ export interface User {
   // Skills
   skills_offered: string[];
   skills_learning: string[];
+  expertise_levels?: Record<string, string[]>;
   
   // Metadata
   created_at: string;

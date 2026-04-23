@@ -7,12 +7,20 @@ import { Session } from '@/lib/types'
 import { Calendar, Clock, User, CheckCircle, XCircle, AlertCircle, Video } from 'lucide-react'
 import { format } from 'date-fns'
 import Link from 'next/link'
+import toast from 'react-hot-toast'
+import { Star } from 'lucide-react'
+import { updateUserXScore } from '@/lib/xscore'
 
 export default function SessionsPage() {
   const { user } = useAuth()
   const [sessions, setSessions] = useState<Session[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'past'>('upcoming')
+  const [ratingModalOpen, setRatingModalOpen] = useState(false)
+  const [activeSession, setActiveSession] = useState<Session | null>(null)
+  const [rating, setRating] = useState(5)
+  const [feedback, setFeedback] = useState('')
+  const [actionLoading, setActionLoading] = useState<string | null>(null)
 
   useEffect(() => {
     if (user) {
@@ -41,7 +49,7 @@ export default function SessionsPage() {
           .gte('scheduled_at', new Date().toISOString())
           .in('status', ['pending', 'confirmed'])
       } else if (filter === 'past') {
-        query = query.in('status', ['completed', 'cancelled', 'no_show'])
+        query = query.in('status', ['completed', 'cancelled', 'no_show', 'declined'])
       }
 
       const { data, error } = await query
@@ -65,6 +73,8 @@ export default function SessionsPage() {
         return { color: 'bg-green-100 text-green-800', icon: CheckCircle, text: 'Completed' }
       case 'cancelled':
         return { color: 'bg-red-100 text-red-800', icon: XCircle, text: 'Cancelled' }
+      case 'declined':
+        return { color: 'bg-gray-100 text-gray-800', icon: XCircle, text: 'Declined' }
       case 'no_show':
         return { color: 'bg-gray-100 text-gray-800', icon: XCircle, text: 'No Show' }
       default:
@@ -76,6 +86,102 @@ export default function SessionsPage() {
     if (session.teacher_id === user?.id) return 'teacher'
     if (session.learner_id === user?.id) return 'learner'
     return null
+  }
+
+  const handleConfirm = async (sessionId: string) => {
+    setActionLoading(sessionId)
+    try {
+      const { error } = await supabase
+        .from('sessions')
+        .update({ status: 'confirmed' })
+        .eq('id', sessionId)
+      
+      if (error) throw error
+      toast.success('Session confirmed!')
+      fetchSessions()
+    } catch (error) {
+      console.error(error)
+      toast.error('Failed to confirm session')
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const handleDeny = async (sessionId: string) => {
+    setActionLoading(sessionId + '-deny')
+    try {
+      const { error } = await supabase
+        .from('sessions')
+        .update({ status: 'declined' })
+        .eq('id', sessionId)
+      
+      if (error) throw error
+      toast.success('Session denied')
+      fetchSessions()
+    } catch (error) {
+      console.error(error)
+      toast.error('Failed to deny session')
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const handleComplete = async (sessionId: string) => {
+    setActionLoading(sessionId)
+    try {
+      const { error: updateError } = await supabase
+        .from('sessions')
+        .update({ status: 'completed' })
+        .eq('id', sessionId)
+      
+      if (updateError) throw updateError
+
+      const { error: rpcError } = await supabase.rpc('complete_session', { session_id: sessionId })
+      if (rpcError) throw rpcError
+
+      // Update the teacher's XScore since they completed a session
+      if (user?.id) {
+        await updateUserXScore(user.id)
+      }
+
+      toast.success('Session completed! Credits transferred.')
+      fetchSessions()
+    } catch (error) {
+      console.error(error)
+      toast.error('Failed to complete session')
+    } finally {
+      setActionLoading(null)
+    }
+  }
+
+  const submitRating = async () => {
+    if (!activeSession) return
+    setActionLoading('rating')
+    try {
+      const { error } = await supabase
+        .from('sessions')
+        .update({
+          learner_rating: rating,
+          learner_feedback: feedback
+        })
+        .eq('id', activeSession.id)
+
+      if (error) throw error
+
+      // Update the teacher's XScore since they received a new rating
+      if (activeSession.teacher_id) {
+        await updateUserXScore(activeSession.teacher_id)
+      }
+
+      toast.success('Rating submitted!')
+      setRatingModalOpen(false)
+      fetchSessions()
+    } catch (error) {
+      console.error(error)
+      toast.error('Failed to submit rating')
+    } finally {
+      setActionLoading(null)
+    }
   }
 
   if (loading) {
@@ -220,19 +326,44 @@ export default function SessionsPage() {
                     {session.status === 'confirmed' && (
                       <Link
                         href={`/dashboard/sessions/${session.id}/video`}
-                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:shadow-lg transition-all text-sm font-medium"
+                        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:shadow-lg transition-all text-sm font-medium justify-center"
                       >
                         <Video className="w-4 h-4" />
                         Join Video Call
                       </Link>
                     )}
-                    {session.status === 'pending' && role === 'teacher' && (
-                      <button className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm">
-                        Confirm Session
+                    {session.status === 'confirmed' && role === 'teacher' && (
+                      <button 
+                        onClick={() => handleComplete(session.id)}
+                        disabled={actionLoading === session.id}
+                        className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors text-sm disabled:opacity-50"
+                      >
+                        {actionLoading === session.id ? 'Completing...' : 'Mark as Completed'}
                       </button>
                     )}
+                    {session.status === 'pending' && role === 'teacher' && (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <button 
+                          onClick={() => handleConfirm(session.id)}
+                          disabled={actionLoading === session.id}
+                          className="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors text-sm disabled:opacity-50 flex-1 text-center"
+                        >
+                          {actionLoading === session.id ? 'Confirming...' : 'Confirm Session'}
+                        </button>
+                        <button 
+                          onClick={() => handleDeny(session.id)}
+                          disabled={actionLoading === session.id + '-deny'}
+                          className="px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors text-sm disabled:opacity-50 flex-1 text-center"
+                        >
+                          {actionLoading === session.id + '-deny' ? 'Denying...' : 'Deny Session'}
+                        </button>
+                      </div>
+                    )}
                     {session.status === 'completed' && !session.learner_rating && role === 'learner' && (
-                      <button className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-sm">
+                      <button 
+                        onClick={() => { setActiveSession(session); setRating(5); setFeedback(''); setRatingModalOpen(true); }}
+                        className="px-4 py-2 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors text-sm"
+                      >
                         Rate Session
                       </button>
                     )}
@@ -246,6 +377,51 @@ export default function SessionsPage() {
               </div>
             )
           })}
+        </div>
+      )}
+
+      {/* Rating Modal */}
+      {ratingModalOpen && activeSession && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full animate-bounce-in shadow-2xl">
+            <h2 className="text-2xl font-bold mb-2">Rate your session</h2>
+            <p className="text-gray-600 mb-6">How was your learning experience with {activeSession.teacher?.name || 'the teacher'}?</p>
+            
+            <div className="flex justify-center gap-2 mb-6">
+              {[1, 2, 3, 4, 5].map(star => (
+                <button key={star} onClick={() => setRating(star)} className="focus:outline-none">
+                  <Star className={`w-8 h-8 ${rating >= star ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'}`} />
+                </button>
+              ))}
+            </div>
+
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Feedback (Optional)</label>
+              <textarea
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+                rows={3}
+                placeholder="What went well? What could be improved?"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div className="flex gap-3">
+              <button 
+                onClick={() => setRatingModalOpen(false)}
+                className="flex-1 py-3 border border-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={submitRating}
+                disabled={actionLoading === 'rating'}
+                className="flex-1 py-3 bg-primary-600 text-white rounded-xl font-semibold hover:bg-primary-700 transition-colors disabled:opacity-50"
+              >
+                {actionLoading === 'rating' ? 'Submitting...' : 'Submit Rating'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

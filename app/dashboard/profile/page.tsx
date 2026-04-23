@@ -5,9 +5,10 @@ import { useAuth } from '@/hooks/useAuth'
 import { supabase } from '@/lib/supabase'
 import { User, Upload, CheckCircle, XCircle, Clock } from 'lucide-react'
 import toast from 'react-hot-toast'
+import { teacherVerificationSchema } from '@/lib/validations'
 
 export default function ProfilePage() {
-  const { user, refreshUser } = useAuth()
+  const { user, authUser, refreshUser } = useAuth()
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('profile')
   const [formData, setFormData] = useState({
@@ -90,44 +91,81 @@ export default function ProfilePage() {
   const handleVerificationSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
+    console.log('--- Starting verification submit ---')
 
     try {
+      if (!user?.id) throw new Error('User not authenticated')
+
       const expertiseArray = verificationData.expertise_areas
         .split(',')
         .map(s => s.trim())
         .filter(s => s)
 
+      const validatedData = teacherVerificationSchema.parse({
+        ...verificationData,
+        experience_years: Number(verificationData.experience_years) || 0,
+        expertise_areas: expertiseArray,
+        certification_urls: [verificationData.degree_url]
+      })
+
+      console.log('Data validated, inserting into teacher_applications...')
+      
+      const payload: any = {
+        user_id: user.id,
+        degree_url: validatedData.degree_url,
+        experience_years: validatedData.experience_years,
+        expertise_areas: validatedData.expertise_areas,
+        certification_urls: validatedData.certification_urls,
+        status: 'pending',
+      }
+
+      if (validatedData.additional_info && validatedData.additional_info.trim() !== '') {
+        payload.additional_info = validatedData.additional_info.trim()
+      }
+
+      console.log('Payload:', payload)
+
       const { error } = await supabase
-        .from('teacher_verifications')
-        .insert({
-          user_id: user?.id!,
-          degree_url: verificationData.degree_url,
-          experience_years: verificationData.experience_years,
-          expertise_areas: expertiseArray,
-          additional_info: verificationData.additional_info,
-          status: 'pending',
-        })
+        .from('teacher_applications')
+        .insert(payload)
 
-      if (error) throw error
+      if (error) {
+        console.error('Insert error:', error)
+        throw error
+      }
 
+      console.log('Insert successful, updating user teacher_status...')
       // Update user teacher_status
-      await supabase
+      const { error: updateError } = await supabase
         .from('users')
         .update({ teacher_status: 'pending' })
-        .eq('id', user?.id)
+        .eq('id', user.id)
+        
+      if (updateError) {
+        console.error('Update error:', updateError)
+        throw updateError
+      }
 
+      console.log('Update successful, calling refreshUser()...')
       await refreshUser()
-      toast.success('Verification request submitted! We will review it shortly.')
+      
+      console.log('refreshUser() done, resetting form...')
       setVerificationData({
         degree_url: '',
         experience_years: 0,
         expertise_areas: '',
         additional_info: '',
       })
+      toast.success('Verification request submitted! We will review it shortly.')
     } catch (error: any) {
       console.error('Error submitting verification:', error)
-      toast.error(error.message || 'Failed to submit verification')
+      if (error?.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+        toast.error(error.errors[0].message)
+      } else {
+        toast.error(error?.message || 'Failed to submit verification')
+      }
     } finally {
+      console.log('In finally block, setting loading false')
       setLoading(false)
     }
   }

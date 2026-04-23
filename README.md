@@ -2,129 +2,97 @@
 
 This is the XSkill demo project.
 
+XSkill is a modern peer-to-peer skill-swapping platform designed to connect people who want to learn new skills with those who can teach them. It features a complete interactive ecosystem including skill-matching, real-time messaging, video sessions, and an automated credit economy.
+
 ## Features
 
-- 🎨 Modern, clean design with Tailwind CSS
-- 📱 Fully responsive (mobile-first)
-- ⚡ Fast and optimized with Next.js 14
-- 🎯 Email collection for early access
-- 📧 Automated thank-you emails via Resend
-- 💾 Supabase database integration
-- ✨ Smooth animations and transitions
-- 🎭 Gradient backgrounds with brand colors (Orange & Teal)
+- **Authentication**: Secure login, signup, and profile management using Supabase Auth.
+- **Skill Discovery**: A Tinder-style swiping interface to find and match with peers based on complementary skills.
+- **Real-Time Messaging**: Chat system for matched users to communicate and coordinate.
+- **Video Sessions**: Integrated video conferencing via Jitsi for conducting remote skill-swap sessions.
+- **Credit Economy**: Users start with credits, spend them to book sessions with Verified Teachers, and earn them by teaching.
+- **XScore System**: Gamified reputation scoring based on completed sessions and community engagement.
+- **Teacher Verification**: Application workflow for users to become Verified Teachers.
+- **Admin Dashboard**: Tucked-away control panel to approve verifications and manage the Discover stack.
+- **Modern UI**: Fully responsive, accessible, and animated interface built with Tailwind CSS.
 
-## Getting Started
+---
+
+## Setup Instructions for Demos
+
+Follow these steps exactly to set up the XSkill demonstration environment. 
 
 ### 1. Install Dependencies
 
+Open your terminal and install the required Node modules:
+
 ```bash
-cd demo
 npm install
 ```
 
-### 2. Set Up Supabase
+### 2. Configure Supabase
 
-1. Create a Supabase project at [supabase.com](https://supabase.com)
-2. Go to **SQL Editor** and run the SQL from `database/early_access_table.sql`
-3. Copy your Supabase URL and anon key from **Settings > API**
+XSkill relies heavily on Supabase for Auth, PostgreSQL Database, and Realtime Subscriptions.
 
-### 3. Set Up Resend (for Email)
+1. Create a new project at [supabase.com](https://supabase.com).
+2. Once your project is ready, navigate to the **SQL Editor**.
+3. Copy the contents of the local `database/schema.sql` file.
+4. Paste it into the SQL Editor and click **Run**.
+   *This single master script will automatically create all tables, indexes, row-level security (RLS) policies, database functions, triggers, and dummy data needed for the platform.*
 
-1. Sign up at [resend.com](https://resend.com)
-2. Get your API key from the dashboard
-3. Verify your domain or use the test domain
+### 3. Environment Variables
 
-### 4. Environment Variables
-
-Create `.env.local` file in the root directory:
+Create a `.env.local` file in the root directory and add the following keys. 
 
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+# Supabase Configuration
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-RESEND_API_KEY=your_resend_api_key
-RESEND_FROM_EMAIL=noreply@yourdomain.com
+
+# Nodemailer Configuration (For early access / notifications)
+EMAIL_USER=your_email@gmail.com
+EMAIL_PASS=your_app_password
 ```
+*(To get an App Password for Gmail, enable 2-Step Verification on your Google Account, then generate an App Password for "Mail".)*
 
-### 5. Add Images
+### 4. Run the Application
 
-Place your images in the `public` folder:
-
-- `logo.png` - XSkill logo (used in Navbar and Hero)
-- `screenshots/dashboard.png` - Dashboard screenshot
-- `screenshots/skills.png` - Skills screenshot
-- `screenshots/credits.png` - Credits screenshot
-- `screenshots/xscore.png` - XScore screenshot
-- `screenshots/sessions.png` - Sessions screenshot
-
-### 6. Run Development Server
+Start the local Next.js development server:
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) in your browser. 
 
 ## Project Structure
 
-```
+```text
 demo/
 ├── app/
-│   ├── api/
-│   │   └── early-access/
-│   │       └── route.ts      # Email collection API with Resend
-│   ├── components/           # React components
-│   ├── globals.css          # Global styles
+│   ├── auth/                # Login, Signup, and Auth Callbacks
+│   ├── dashboard/           # Main application shell
+│   │   ├── admin/           # Tucked-away admin control panel
+│   │   ├── discover/        # Tinder-style skill swiping interface
+│   │   ├── matches/         # Approved matches list
+│   │   ├── messages/        # Real-time chat & session booking
+│   │   ├── profile/         # User profile & teacher verification forms
+│   │   └── sessions/        # Jitsi video conferencing routes
+│   ├── globals.css          # Tailwind and global styles
 │   ├── layout.tsx           # Root layout
-│   └── page.tsx             # Landing page
+│   └── page.tsx             # Marketing landing page
 ├── components/
-│   ├── Navbar.tsx
-│   ├── Hero.tsx
-│   ├── HowItWorks.tsx
-│   ├── Features.tsx
-│   ├── XScore.tsx
-│   ├── EarlyAccess.tsx
-│   ├── Screenshots.tsx
-│   └── Footer.tsx
+│   └── dashboard/           # Reusable UI components (Sidebar, Modals, etc.)
+├── hooks/
+│   └── useAuth.ts           # Unified authentication state management
 ├── lib/
-│   └── supabase.ts          # Supabase client
+│   ├── supabase.ts          # Supabase client initialization
+│   └── types.ts             # Global TypeScript interfaces
 ├── database/
-│   └── early_access_table.sql  # Database schema
+│   └── schema.sql           # Complete Master SQL (Tables, RLS, Triggers, Functions)
 └── public/
-    ├── logo.png
-    └── screenshots/
+    └── logo.png             # Static assets
 ```
-
-## API Endpoint
-
-### POST `/api/early-access`
-
-Collects email addresses, saves to Supabase, and sends thank-you email via Resend.
-
-**Request:**
-
-```json
-{
-  "email": "user@example.com"
-}
-```
-
-**Response:**
-
-```json
-{
-  "success": true,
-  "message": "Successfully signed up for early access! Check your email for confirmation.",
-  "data": { ... }
-}
-```
-
-**Features:**
-
-- Validates email format
-- Checks for duplicate emails
-- Stores in Supabase `early_signups` table
-- Sends automated thank-you email via Resend
-- Returns appropriate error messages
 
 ## Brand Colors
 
@@ -135,21 +103,9 @@ These colors are used throughout the design for gradients, buttons, and highligh
 
 ## Tech Stack
 
-- Next.js 14 (App Router)
-- React 18
-- TypeScript
-- Tailwind CSS
-- React Hot Toast
-- Supabase (for email storage)
-- Resend (for email sending)
-
-## Customization
-
-- Colors: Edit `tailwind.config.js` to change theme colors
-- Content: Update component files in `components/` directory
-- Styling: Modify Tailwind classes or add custom CSS in `globals.css`
-- # Email Template: Edit the HTML template in `app/api/early-access/route.ts`
-
-# XSKILLDEMO
-
-> > > > > > > dfeb516fdb7c6eedeb89e5e74c8ca9d73c300b7a
+- **Framework**: Next.js 14 (App Router)
+- **Frontend**: React 18, Tailwind CSS, Lucide React
+- **Backend/Database**: Supabase (PostgreSQL, Auth, Realtime)
+- **Video Conferencing**: Jitsi Meet External API
+- **Emails**: Nodemailer
+- **State Management**: Zustand
